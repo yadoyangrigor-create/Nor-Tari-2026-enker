@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="UTF-8">
+<title>Շնորհավոր Նոր Տարի, ընկեր ջան!</title>
+
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: radial-gradient(circle at top, #020617, #050816);
+    color: #fff;
+    font-family: system-ui, sans-serif;
+    height: 100vh;
+    overflow:hidden;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:16px;
+    text-align:center;
+    position:relative;
+  }
+
+  /* --- FIREWORKS --- */
+  #fireworks-canvas {
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+  }
+
+  /* 🌲 ——— Գծանկարը՝ որակը բարձրացրած, գույնը ոսկեգույն, չափը փոքրացրած ——— */
+  .trees-layer {
+    position:fixed;
+    inset:0;
+    z-index:1;
+    pointer-events:none;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+  }
+
+  .trees-image {
+    width:70%;          /* 📌 փոքրացրած */
+    max-height:65vh;
+    object-fit:contain;
+    opacity:0.92;
+    
+    /* 📌 գծի որակի “բարձրացում” — իրական sharpen չենք անում,
+       բայց contrast, brightness & saturate–ով գծերը cleaner են երևում */
+    filter:
+      contrast(140%)
+      brightness(105%)
+      saturate(180%)
+      invert(83%)
+      sepia(100%)
+      hue-rotate(10deg)
+      saturate(850%)
+      brightness(95%)
+      contrast(110%);
+
+    mix-blend-mode:screen;
+    animation: treeFloat 6s ease-in-out infinite;
+  }
+
+  @keyframes treeFloat {
+    0%   { transform: translateY(0); }
+    50%  { transform: translateY(-6px); }
+    100% { transform: translateY(0); }
+  }
+
+  /* ✨ փոքր ոսկեգույն փայլեր եղևնիների շուրջը */
+  .sparkle {
+    position:absolute;
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    background: radial-gradient(circle, #ffffff 0%, #fde68a 45%, rgba(0,0,0,0) 70%);
+    opacity:0;
+    animation: twinkle 2.4s ease-in-out infinite;
+    box-shadow:0 0 8px rgba(250,204,21,0.8);
+  }
+
+  @keyframes twinkle {
+    0%,100% { opacity:0; transform:scale(0.3); }
+    40%     { opacity:1; transform:scale(1); }
+    60%     { opacity:0.5; transform:scale(0.8); }
+  }
+
+  /* --- MAIN CONTENT --- */
+  .layout {
+    width:100%;
+    max-width:900px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:28px;
+    opacity:0;
+    transition: opacity 0.6s ease;
+    position:relative;
+    z-index:3;
+  }
+
+  /* ✨ AMALI — gold gradient + light shine */
+  .word-mask {
+    font-size:120px;
+    font-weight:900;
+    letter-spacing:15px;
+    background: linear-gradient(120deg, #fef9c3, #fde68a, #facc15, #f97316);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    text-shadow:0 0 25px rgba(250,204,21,0.4);
+    position:relative;
+    overflow:hidden;
+  }
+
+  .word-mask::after {
+    content:'';
+    position:absolute;
+    top:0;
+    left:-150%;
+    width:50%;
+    height:100%;
+    background: linear-gradient(120deg,
+      transparent 0%,
+      rgba(255,255,255,0.8) 50%,
+      transparent 100%);
+    transform:skewX(-20deg);
+    animation: shine 4s ease-in-out infinite;
+  }
+
+  @keyframes shine {
+    0%   { left:-150%; }
+    40%  { left:120%; }
+    100% { left:120%; }
+  }
+
+  .container {
+    width:100%;
+    max-width:800px;
+    position:relative;
+    min-height:220px;
+  }
+
+  .text-slide {
+    position:absolute;
+    left:50%;
+    top:0;
+    transform: translate(-50%, 50px);
+    width:100%;
+    opacity:0;
+    transition: opacity 1s ease, transform 1s ease;
+    font-size:18px;
+    line-height:1.6;
+    white-space: pre-line;
+    background: linear-gradient(135deg, #fef3c7, #fde68a, #facc15, #f97316);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+
+  .year-slide {
+    font-size:42px;
+    letter-spacing:6px;
+  }
+
+  .text-slide.active { opacity:1; transform: translate(-50%, 0); }
+  .text-slide.out    { opacity:0; transform: translate(-50%, -40px); }
+
+  /* --- START SCREEN & CONTROLS --- */
+  #start-overlay {
+    position:absolute;
+    inset:0;
+    background:rgba(0,0,0,0.6);
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:8px;
+    z-index:10;
+  }
+
+  .start-circle {
+    width:80px;
+    height:80px;
+    border-radius:50%;
+    border:3px solid #facc15;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:34px;
+    cursor:pointer;
+    background:rgba(15,23,42,0.7);
+  }
+
+  .controls { margin-top:8px; display:none; }
+
+  button.music-btn {
+    border:none;
+    cursor:pointer;
+    padding:8px 16px;
+    border-radius:999px;
+    font-size:22px;
+    background:#facc15;
+    color:#1f2933;
+  }
+
+  /* --- SNOW --- */
+  .snowflake {
+    position:absolute;
+    top:-10px;
+    color:white;
+    opacity:0.75;
+    font-size:14px;
+    animation: fall linear infinite;
+    pointer-events:none;
+    z-index:2;
+  }
+
+  @keyframes fall {
+    0%   { transform:translateY(-10px); opacity:0; }
+    10%  { opacity:1; }
+    100% { transform:translateY(110vh); opacity:0; }
+  }
+</style>
+</head>
+
+<body>
+
+<canvas id="fireworks-canvas"></canvas>
+
+<div class="trees-layer">
+  <img src="exevni.png" class="trees-image">
+</div>
+
+<div id="start-overlay">
+  <div class="start-circle" id="start-btn">▶</div>
+  <div style="font-size:18px;font-weight:600;">սկսել</div>
+</div>
+
+<div class="layout" id="main-layout">
+  <div class="word-mask">AMALI</div>
+
+  <div class="container">
+    <div class="text-slide">
+Շնորհավոր Նոր Տարի, ընկեր ջան! 🎄✨
+Թող 2026-ին քո խնդիրները լինեն այնքան փոքր,
+քան Նոր տարվա գիշերը քնելու հավանականությունը։
+    </div>
+
+    <div class="text-slide">
+Մաղթում եմ, որ ողջ տարին քեզ հանդիպեն միայն դրական մարդիկ…
+իսկ բացասականները թող սայթաքեն սառույցի վրա
+ու գնան իրենց ճանապարհով 😄
+    </div>
+
+    <div class="text-slide">
+Թող հաջողությունն ընկնի գլխիդ այնքան,
+քան տոնածառի խաղալիքները խփում են մեզ ամեն անգամ զարդարելիս։
+😅🍪
+    </div>
+
+    <div class="text-slide">
+Շնորհակալ եմ, որ ունեմ քեզ նման ընկեր —
+ուրախ, բարի ու երբեմն հենց էնքան խենթ,
+որ կյանքը դառնում է հետաքրքիր։
+Թող Նոր Տարում մեր արկածները շատանան,
+ու ծիծաղը՝ այնպես ձայնեղ,
+որ կոլեգաները էլ հասկանան՝ մենք լավ ենք 😄🎉
+    </div>
+
+    <div class="text-slide">
+Շնորհավոր Նոր Տարի՛, ընկեր ջաաաաան! ✨💛
+Թող 2026-ը քեզ բերի առողջություն, հաջողություններ,
+սիրելի մարդիկ կողքիդ և անսպառ լավ տրամադրություն!
+    </div>
+
+    <div class="text-slide year-slide">
+✨ 2026 ✨  
+Շնորհավոր Նոր Տարի 💛
+    </div>
+  </div>
+
+  <div class="controls" id="controls">
+    <button class="music-btn" id="music-toggle">⏸</button>
+  </div>
+</div>
+
+<audio id="bg-music" src="merry.mp3" loop></audio>
+
+<script>
+/* --- TEXT SLIDES --- */
+const slides = document.querySelectorAll('.text-slide');
+let index = 0;
+const DISPLAY_TIME = 8000;
+let slideInterval = null;
+
+function showSlides(){
+  slides.forEach(s => s.classList.remove('active','out'));
+  const current = slides[index];
+  current.classList.add('active');
+  setTimeout(()=>{ current.classList.add('out'); }, DISPLAY_TIME - 1000);
+  index = (index + 1) % slides.length;
+}
+function startSlides(){ showSlides(); slideInterval = setInterval(showSlides, DISPLAY_TIME); }
+
+/* --- SNOW --- */
+function createSnowflakes(count){
+  for(let i=0;i<count;i++){
+    let f=document.createElement('div');
+    f.className='snowflake';
+    f.textContent='❄';
+    f.style.left=Math.random()*100+'vw';
+    f.style.fontSize=10+Math.random()*12+'px';
+    f.style.animationDuration=5+Math.random()*6+'s';
+    f.style.animationDelay=Math.random()*10+'s';
+    document.body.appendChild(f);
+  }
+}
+createSnowflakes(70);
+
+/* --- FIREWORKS --- */
+const canvas = document.getElementById('fireworks-canvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+let particles = [];
+function randomColor(){ return ['#FFD700','#FACC15','#FBBF24','#F97316'][Math.floor(Math.random()*4)]; }
+
+function createFirework(){
+  const x=Math.random()*canvas.width;
+  const y=Math.random()*canvas.height*0.5;
+  const count=40+Math.random()*30;
+  for(let i=0;i<count;i++){
+    const a=(Math.PI*2*i)/count, s=2+Math.random()*3;
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,alpha:1,r:2+Math.random()*2,color:randomColor()});
+  }
+}
+function updateFireworks(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles.forEach((p,i)=>{
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.02; p.alpha-=0.015;
+    if(p.alpha<=0){particles.splice(i,1);return;}
+    ctx.globalAlpha=p.alpha;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=p.color; ctx.fill();
+  });
+  ctx.globalAlpha=1; requestAnimationFrame(updateFireworks);
+}
+setInterval(()=>createFirework(),1500+Math.random()*1500); updateFireworks();
+
+/* --- SPARKLES around trees --- */
+function createSparkles(count){
+  const w=window.innerWidth, h=window.innerHeight;
+  const trees=document.querySelector('.trees-layer');
+  for(let i=0;i<count;i++){
+    const s=document.createElement('div');
+    s.className='sparkle';
+    s.style.left=(Math.random()*w)+'px';
+    s.style.top=(h*0.55 + Math.random()*h*0.35)+'px';
+    s.style.animationDelay=(Math.random()*3)+'s';
+    s.style.animationDuration=(1.8+Math.random()*1.5)+'s';
+    trees.appendChild(s);
+  }
+}
+createSparkles(25);
+
+/* --- MUSIC + START --- */
+const music=document.getElementById('bg-music');
+const musicBtn=document.getElementById('music-toggle');
+const startOverlay=document.getElementById('start-overlay');
+const startBtn=document.getElementById('start-btn');
+const layout=document.getElementById('main-layout');
+const controls=document.getElementById('controls');
+let isPlaying=false;
+
+startBtn.addEventListener('click',async()=>{
+  try{await music.play();isPlaying=true;}catch(e){}
+  layout.style.opacity=1;
+  startOverlay.style.display='none';
+  controls.style.display='flex';
+  if(!slideInterval)startSlides();
+});
+
+musicBtn.addEventListener('click',async()=>{
+  try{
+    if(!isPlaying){await music.play();isPlaying=true;musicBtn.textContent='⏸';}
+    else{music.pause();isPlaying=false;musicBtn.textContent='▶';}
+  }catch(e){}
+});
+</script>
+
+</body>
+</html>
